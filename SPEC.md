@@ -1,3 +1,7 @@
+> **Note:** this is the original v01 specification (2014). Points it leaves open are settled
+> by [CLARIFICATIONS.md](CLARIFICATIONS.md), which takes precedence where the two differ.
+> Repository links in the Implementations section are historical; see [README.md](README.md).
+
 # Introduction
 
 Several groups have examined the issue of standardized file formats
