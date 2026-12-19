@@ -31,11 +31,11 @@ permissions:
   contents: read
 
 env:
-  PYRECON_REF: ${{ inputs.pyrecon || 'master' }}
-  JRECON_REF: ${{ inputs.jrecon || 'master' }}
-  CRECON_REF: ${{ inputs.crecon || 'master' }}
-  TSRECON_REF: ${{ inputs.tsrecon || 'main' }}
-  MRECON_REF: ${{ inputs.mrecon || 'main' }}
+  PYRECON_REF: ${{ inputs.pyrecon || 's3-write' }}
+  JRECON_REF: ${{ inputs.jrecon || 's3-write' }}
+  CRECON_REF: ${{ inputs.crecon || 's3-write' }}
+  TSRECON_REF: ${{ inputs.tsrecon || 's3-write' }}
+  MRECON_REF: ${{ inputs.mrecon || 's3-matrix' }}
 
 jobs:
   matrix:
