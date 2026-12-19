@@ -27,6 +27,7 @@ import os
 import shutil
 import struct
 import sys
+import zlib
 from typing import Any, Callable
 
 import msgpack
@@ -105,8 +106,45 @@ def compress(raw: bytes, comp: Any) -> bytes:
     if comp is True:
         return bz2.compress(raw)
     if comp == "gzip":
-        return gzip.compress(raw, mtime=0)
+        return gzip_member(raw)
     return raw
+
+
+def gzip_member(raw: bytes) -> bytes:
+    """
+    A gzip member (RFC 1952) whose deflate data (RFC 1951) is one fixed-Huffman block of
+    literals. zlib's output varies between builds (zlib, zlib-ng), so the fixtures use this
+    instead: valid, compressed with Huffman codes, and the same bytes everywhere.
+    """
+    out, acc, nbits = bytearray(), 0, 0
+
+    def put(value: int, n: int) -> None:     # n bits, least significant first
+        nonlocal acc, nbits
+        acc |= value << nbits
+        nbits += n
+        while nbits >= 8:
+            out.append(acc & 0xFF)
+            acc >>= 8
+            nbits -= 8
+
+    def code(value: int, n: int) -> None:    # a Huffman code, most significant bit first
+        put(int(format(value, "0%db" % n)[::-1], 2), n)
+
+    put(1, 1)                                # BFINAL
+    put(1, 2)                                # BTYPE 01: fixed Huffman codes
+    for b in raw:
+        if b < 144:
+            code(0x30 + b, 8)
+        else:
+            code(0x190 + b - 144, 9)
+    code(0, 7)                               # end of block
+    if nbits:
+        out.append(acc & 0xFF)
+    head = b"\x1f\x8b\x08\x00" + b"\0\0\0\0" + b"\x00\xff"   # no flags, mtime 0, OS unknown
+    trailer = struct.pack("<II", zlib.crc32(raw), len(raw) & 0xFFFFFFFF)
+    member = head + bytes(out) + trailer
+    assert gzip.decompress(member) == raw
+    return member
 
 
 PLACEHOLDER = {5: "\0\0\0\0", 9: 2 ** 64 - 1}  # 6.1: 5-byte fixstr, 9-byte uint 64
