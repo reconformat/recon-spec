@@ -1,0 +1,26 @@
+{
+  "description": "Integer (beyond 2^53 too), boolean and string columns, with inv aliases of an integer and a boolean.",
+  "tables": [
+    {
+      "name": "typed",
+      "signals": [
+        {"name": "i", "type": "int"},
+        {"name": "flag", "type": "bool"},
+        {"name": "label", "type": "string"}
+      ],
+      "aliases": [
+        {"name": "minus_i", "of": "i", "transform": "inv"},
+        {"name": "not_flag", "of": "flag", "transform": "inv"},
+        {"name": "half_i", "of": "i", "transform": "aff(0.5,0)"}
+      ],
+      "rows": [
+        [0, true, "zero"],
+        [-1, false, ""],
+        [9007199254740993, true, "2^53 + 1"],
+        [-9223372036854775807, false, "near the minimum"],
+        [255, true, "a \"quoted\" \\ string"]
+      ]
+    }
+  ],
+  "objects": []
+}

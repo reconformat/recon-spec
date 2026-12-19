@@ -1,0 +1,9 @@
+{
+  "description": "A table with no rows, a table with one row (a meld column of one value is still an array) and a table with a single signal.",
+  "tables": [
+    {"name": "empty", "signals": [{"name": "time", "type": "float64"}, {"name": "x", "type": "float64"}], "rows": []},
+    {"name": "one", "signals": [{"name": "time", "type": "float64"}, {"name": "x", "type": "int"}], "aliases": [{"name": "y", "of": "x", "transform": "inv"}], "rows": [[2.5, 7]]},
+    {"name": "single", "signals": [{"name": "only", "type": "float64"}], "rows": [[1.0], [2.0], [3.0]]}
+  ],
+  "objects": []
+}
