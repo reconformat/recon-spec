@@ -20,8 +20,17 @@ objects and metadata) in a way that suits networks and the web.
 Implementers should read both documents: SPEC.md for the layout and CLARIFICATIONS.md for
 the exact rules.
 
-Conformance fixtures will live in `fixtures/`: sample files with the content each reader is
-expected to produce.
+## Conformance fixtures
+
+[`fixtures/`](fixtures/README.md) holds sample files covering CLARIFICATIONS.md, each with the
+canonical JSON a reader must produce. `tools/` has the generator, a small reference reader written
+from CLARIFICATIONS.md, and `check.py`, which runs any implementation's dump command against every
+fixture:
+
+```
+pip install msgpack
+python tools/check.py recon dump
+```
 
 ## Implementations
 
