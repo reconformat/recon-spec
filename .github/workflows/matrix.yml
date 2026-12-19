@@ -69,7 +69,7 @@ jobs:
       - name: jrecon
         working-directory: impl/jrecon
         run: |
-          ./mvnw -B -ntp -q -DskipTests compile dependency:build-classpath -Dmdep.outputFile=cp.txt
+          mvn -B -ntp -q -DskipTests compile dependency:build-classpath -Dmdep.outputFile=cp.txt
           echo "JRECON_CP=$PWD/target/classes:$(cat cp.txt)" >> "$GITHUB_ENV"
       - name: crecon
         working-directory: impl/crecon
