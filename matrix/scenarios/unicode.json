@@ -1,0 +1,14 @@
+{
+  "description": "Names and metadata outside ASCII, including a character outside the Basic Multilingual Plane.",
+  "metadata": {"説明": "テスト", "emoji": "🚀"},
+  "tables": [
+    {
+      "name": "結果",
+      "metadata": {"señal": "ñ"},
+      "signals": [{"name": "速度", "type": "float64", "metadata": {"単位": "m/s"}}, {"name": "🚀", "type": "float64"}],
+      "aliases": [{"name": "Δ速度", "of": "速度", "transform": "inv"}],
+      "rows": [[1.0, 2.0], [3.0, 4.0]]
+    }
+  ],
+  "objects": [{"name": "Ωbject", "fields": [{"ключ": "значение"}]}]
+}

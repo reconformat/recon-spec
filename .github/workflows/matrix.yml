@@ -1,0 +1,104 @@
+name: Read/write matrix
+
+# Every implementation writes every scenario in matrix/scenarios/ and every implementation reads
+# every file written (matrix/README.md). The refs say which version of each implementation runs.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      pyrecon:
+        description: pyrecon ref
+        default: master
+      jrecon:
+        description: jrecon ref
+        default: master
+      crecon:
+        description: crecon ref
+        default: master
+      tsrecon:
+        description: tsrecon ref
+        default: main
+      mrecon:
+        description: mrecon ref
+        default: main
+
+permissions:
+  contents: read
+
+env:
+  PYRECON_REF: ${{ inputs.pyrecon || 'master' }}
+  JRECON_REF: ${{ inputs.jrecon || 'master' }}
+  CRECON_REF: ${{ inputs.crecon || 'master' }}
+  TSRECON_REF: ${{ inputs.tsrecon || 'main' }}
+  MRECON_REF: ${{ inputs.mrecon || 'main' }}
+
+jobs:
+  matrix:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: reconformat/pyrecon, ref: "${{ env.PYRECON_REF }}", path: impl/pyrecon }
+      - uses: actions/checkout@v4
+        with: { repository: reconformat/jrecon, ref: "${{ env.JRECON_REF }}", path: impl/jrecon }
+      - uses: actions/checkout@v4
+        with: { repository: reconformat/crecon, ref: "${{ env.CRECON_REF }}", path: impl/crecon }
+      - uses: actions/checkout@v4
+        with: { repository: reconformat/tsrecon, ref: "${{ env.TSRECON_REF }}", path: impl/tsrecon }
+      - uses: actions/checkout@v4
+        with: { repository: reconformat/mrecon, ref: "${{ env.MRECON_REF }}", path: impl/mrecon }
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: pyrecon
+        run: python -m pip install "msgpack>=1.1" ./impl/pyrecon
+      - name: jrecon
+        working-directory: impl/jrecon
+        run: |
+          mvn -B -ntp -q -DskipTests compile dependency:build-classpath -Dmdep.outputFile=cp.txt
+          echo "JRECON_CP=$PWD/target/classes:$(cat cp.txt)" >> "$GITHUB_ENV"
+      - name: crecon
+        working-directory: impl/crecon
+        run: |
+          cmake --preset gcc -DCRECON_BUILD_TESTS=OFF
+          cmake --build --preset gcc --target recon-dump recon-write
+      - name: tsrecon
+        working-directory: impl/tsrecon
+        run: |
+          npm ci
+          npm run build
+      - name: mrecon (Octave)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends octave
+          octave-cli --version | head -1
+
+      - name: Matrix
+        run: |
+          python tools/matrix.py \
+            --writer "reference=python tools/reference_writer.py" \
+            --writer "pyrecon=recon write" \
+            --writer "jrecon=java -cp $JRECON_CP com.github.harmanpa.jrecon.Write" \
+            --writer "crecon=impl/crecon/build/gcc/bin/recon-write" \
+            --writer "tsrecon=node impl/tsrecon/dist/cli/recon-write.mjs" \
+            --writer "mrecon=impl/mrecon/tools/recon-write" \
+            --reader "reference=python tools/reference_reader.py" \
+            --reader "pyrecon=recon dump" \
+            --reader "jrecon=java -cp $JRECON_CP com.github.harmanpa.jrecon.Dump" \
+            --reader "crecon=impl/crecon/build/gcc/bin/recon-dump" \
+            --reader "tsrecon=node impl/tsrecon/dist/cli/recon-dump.mjs" \
+            --reader "mrecon=impl/mrecon/tools/recon-dump"

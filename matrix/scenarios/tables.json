@@ -1,0 +1,22 @@
+{
+  "description": "Two tables of different lengths and two objects.",
+  "metadata": {"title": "tables"},
+  "tables": [
+    {
+      "name": "fast",
+      "signals": [{"name": "time", "type": "float64"}, {"name": "u", "type": "float64"}],
+      "rows": [[0.0, 0.0], [0.125, 1.0], [0.25, 2.0], [0.375, 3.0], [0.5, 4.0], [0.625, 5.0], [0.75, 6.0], [0.875, 7.0], [1.0, 8.0]]
+    },
+    {
+      "name": "slow",
+      "metadata": {"sample": "events"},
+      "signals": [{"name": "time", "type": "float64"}, {"name": "state", "type": "int"}],
+      "aliases": [{"name": "t", "of": "time"}],
+      "rows": [[0.0, 1], [0.5, 2], [1.0, 3]]
+    }
+  ],
+  "objects": [
+    {"name": "first", "fields": [{"a": 1}]},
+    {"name": "second", "metadata": {"order": 2}, "fields": [{"b": [1, 2, 3]}, {"c": {"d": "e"}}, {"b": "replaced"}]}
+  ]
+}
