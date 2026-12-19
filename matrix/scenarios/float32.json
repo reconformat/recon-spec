@@ -1,0 +1,16 @@
+{
+  "description": "Float 32 signals (every float signal is float 32, and no object field is a float, so writers that narrow a whole file can write it as a meld) with an aff alias.",
+  "metadata": {},
+  "tables": [
+    {
+      "name": "narrow",
+      "signals": [
+        {"name": "a", "type": "float32"},
+        {"name": "b", "type": "float32", "metadata": {"units": "K"}}
+      ],
+      "aliases": [{"name": "a2", "of": "a", "transform": "aff(2,1)"}],
+      "rows": [[0.1, 300.15], [0.2, 1e30], [-3.4028234663852886e38, 1e-45], [0.30000001192092896, 0.0]]
+    }
+  ],
+  "objects": [{"name": "info", "fields": [{"count": 4, "label": "narrow"}]}]
+}

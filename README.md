@@ -32,13 +32,22 @@ pip install msgpack
 python tools/check.py recon dump
 ```
 
+## Read/write matrix
+
+[`matrix/`](matrix/README.md) checks that every implementation reads what every other one writes:
+each writes the scenarios in `matrix/scenarios/` as walls and melds, each reads every file
+written, and `tools/matrix.py` compares. A workflow runs it on every implementation (with a
+reference writer, `tools/reference_writer.py`) on each pull request and weekly.
+
 ## Implementations
 
 | Language | Repository |
 |---|---|
 | Python (reference) | [reconformat/pyrecon](https://github.com/reconformat/pyrecon) |
 | Java | [reconformat/jrecon](https://github.com/reconformat/jrecon) |
-| C | [reconformat/crecon](https://github.com/reconformat/crecon) (wall only) |
+| C | [reconformat/crecon](https://github.com/reconformat/crecon) |
+| TypeScript (Node and browsers) | [reconformat/tsrecon](https://github.com/reconformat/tsrecon) |
+| MATLAB and GNU Octave | [reconformat/mrecon](https://github.com/reconformat/mrecon) |
 
 ## History
 

@@ -1,0 +1,31 @@
+{
+  "description": "One table of float 64 signals with an inv and an aff alias, metadata at every level, and an object written in two field entries.",
+  "metadata": {"title": "basic", "version": 2, "nested": {"list": [1, "two", true, null], "ratio": 0.5}},
+  "tables": [
+    {
+      "name": "run",
+      "metadata": {"solver": "dassl", "tolerance": 1e-06},
+      "signals": [
+        {"name": "time", "type": "float64", "metadata": {"units": "s"}},
+        {"name": "x", "type": "float64", "metadata": {"units": "m", "desc": "position"}},
+        {"name": "v", "type": "float64"}
+      ],
+      "aliases": [
+        {"name": "minus_x", "of": "x", "transform": "inv", "metadata": {"units": "m"}},
+        {"name": "x_mm", "of": "x", "transform": "aff(1000,0.5)"},
+        {"name": "same_v", "of": "v"}
+      ],
+      "rows": [
+        [0.0, 1.5, -0.25],
+        [0.25, 1.25, -0.5],
+        [0.5, 0.875, 0.1],
+        [0.75, 0.40625, 3.141592653589793],
+        [1.0, -0.125, 1e-300]
+      ]
+    }
+  ],
+  "objects": [
+    {"name": "params", "metadata": {"kind": "parameters"},
+     "fields": [{"m": 1.5, "k": 2, "spring": {"type": "linear"}}, {"k": 3, "name": "spring"}]}
+  ]
+}
