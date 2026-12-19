@@ -12,6 +12,7 @@ Needs msgpack (pip install msgpack).
 from __future__ import annotations
 
 import bz2
+import gzip
 import json
 import re
 import struct
@@ -152,17 +153,53 @@ def read_wall(data: bytes) -> tuple[dict, bool]:
              "tables": tables, "objects": objects}, truncated)
 
 
+def _unshuffle(raw: bytes) -> bytes:
+    """7.7: an array header, then the byte planes of n records of one float width."""
+    first = raw[0]
+    if 0x90 <= first <= 0x9F:
+        n, head = first & 0x0F, 1
+    elif first == 0xDC:
+        n, head = struct.unpack(">H", raw[1:3])[0], 3
+    elif first == 0xDD:
+        n, head = struct.unpack(">I", raw[1:5])[0], 5
+    else:
+        raise ReconError("a shuffled block is not an array (7.7)")
+    if n == 0:
+        return raw[:head]
+    size = (len(raw) - head) // n
+    planes = raw[head:]
+    if size not in (5, 9) or len(planes) != size * n or planes[:n] != bytes([0xCA if size == 5 else 0xCB]) * n:
+        raise ReconError("a shuffled block is not a column of floats of one width (7.7)")
+    out = bytearray(raw[:head])
+    for k in range(n):
+        out += bytes(planes[p * n + k] for p in range(size))
+    return bytes(out)
+
+
 def read_meld(data: bytes) -> dict:
     hlen, header = _header(data, MELD_ID)
-    comp = header.get("comp") is True    # 3, 7.1
+    comp = header.get("comp")    # 3, 7.1
 
-    def block(i, l):
+    def decompress(raw: bytes) -> bytes:
+        if comp is None or comp is False:
+            return raw
+        if comp is True:
+            return bz2.decompress(raw)
+        if comp == "gzip":
+            return gzip.decompress(raw)
+        raise ReconError("unknown codec %r (7.5)" % (comp,))
+
+    def block(i, l, f=None):
         if not isinstance(i, int) or not isinstance(l, int) or isinstance(i, bool):
             raise ReconError("offset is not an integer (6.4)")
         if i < 18 + hlen or i + l > len(data):
             raise ReconError("block outside the file (1.3)")
-        raw = data[i:i + l]
-        return _unpack(bz2.decompress(raw) if comp else raw)
+        raw = decompress(data[i:i + l])
+        if f is not None:
+            if f != "shuffle" or not isinstance(comp, str):
+                raise ReconError("unknown filter %r (7.7)" % (f,))
+            raw = _unshuffle(raw)
+        return _unpack(raw)
 
     tables = {}
     for name, tab in _map(header.get("tabs")).items():
@@ -173,7 +210,7 @@ def read_meld(data: bytes) -> dict:
             off = toff[v]
             f = parse_transform(off.get("t"))
             variables[v] = {"metadata": _map(vmeta.get(v)),
-                            "values": _apply(f, block(off["i"], off["l"]))}
+                            "values": _apply(f, block(off["i"], off["l"], off.get("f")))}
         lengths = {len(x["values"]) for x in variables.values()}
         if len(lengths) > 1:
             raise ReconError("columns of %r differ in length (5.3.4)" % (name,))

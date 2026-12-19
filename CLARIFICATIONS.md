@@ -110,13 +110,14 @@ The keys, and whether each is required:
 | meld header | `fmeta` | no | map: file metadata |
 | meld header | `tabs` | yes | map: table name → meld table |
 | meld header | `objs` | yes | map: object name → meld object |
-| meld header | `comp` | no | boolean, absent means `false` (section 7) |
+| meld header | `comp` | no | `true` (bzip2), `"gzip"`, or absent or `false` (uncompressed) (section 7) |
 | meld table | `vars` | yes | array of variable names |
 | meld table | `toff` | yes | map: variable name → `{"i", "l", "t"}` |
 | meld table | `tmeta` | no | map: table metadata |
 | meld table | `vmeta` | no | map: variable name → metadata map |
 | meld variable | `i`, `l` | yes | unsigned integers (sections 1.3 and 6) |
 | meld variable | `t` | no | transform string (section 8) |
+| meld variable | `f` | no | filter: `"shuffle"` (section 7.7) |
 | meld object | `i`, `l` | yes | unsigned integers |
 | meld object | `ometa` | no | map: object metadata |
 
@@ -196,15 +197,35 @@ MUST NOT be longer than the space the first one reserved.
 
 ## 7. Compression (meld only)
 
-1. If `comp` is `true`, every data block is a complete, independent bzip2 stream. The stream
-   starts with the `BZh` signature and decompresses to the block's msgpack bytes. If `comp` is
-   absent or `false`, blocks are uncompressed msgpack.
+1. `comp` names how every data block of the file is stored:
+
+   | `comp` | Blocks |
+   |---|---|
+   | absent, `false` or nil | uncompressed msgpack |
+   | `true` | each a complete, independent bzip2 stream, starting with `BZh` |
+   | `"gzip"` | each a complete, independent gzip member ([RFC 1952](https://www.rfc-editor.org/rfc/rfc1952)), starting with `1F 8B` |
+
+   A compressed block decompresses to the block's msgpack bytes (or, with a filter, to the
+   bytes 7.6 describes).
 2. The header is never compressed.
-3. All blocks in one file are either compressed or uncompressed. Wall files are never
-   compressed.
-4. A reader that cannot decompress bzip2 MUST report an error when asked for data from a
-   compressed file. It MUST NOT return undecoded bytes. It MAY still give access to the header,
-   which holds names and metadata.
+3. All blocks in one file are stored the same way. Wall files are never compressed.
+4. A reader that cannot decompress a file's codec MUST report an error when asked for its data.
+   It MUST NOT return undecoded bytes. It MAY still give access to the header, which holds names
+   and metadata.
+5. A reader MUST treat any other value of `comp` (another string, a number, ...) as a codec it
+   cannot decompress (7.4). It MUST NOT read such blocks as uncompressed. Future codecs are
+   added to 7.1 by name; this rule is what lets them keep the v01 identifier (11).
+6. Readers MUST support gzip. They SHOULD support bzip2, which older files use. Writers that
+   compress SHOULD write gzip; they MAY write bzip2 for readers that predate it.
+7. Filters. In a file whose `comp` is a string, a meld variable's entry in `toff` MAY carry
+   `"f": "shuffle"`. Its block, after decompression, is then the msgpack array header of a
+   column of n values that are all float 64 (or all float 32), followed by the column's records
+   (`CB` and 8 bytes, or `CA` and 4) split into byte planes: the first byte of every record,
+   then the second byte of every record, and so on. Reading it means putting the records back
+   together. An alias MUST carry the same `f` as its base signal, as it shares its block (5.3.3).
+   Objects are never filtered. A reader that finds an `f` other than `"shuffle"` MUST treat the
+   variable's data as unreadable (7.4). Filters are only allowed with a string `comp`, so a
+   reader that predates them always refuses the file's data before it could misread a block.
 
 ## 8. Transforms
 

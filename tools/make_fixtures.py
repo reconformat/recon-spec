@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import bz2
+import gzip
 import json
 import os
 import shutil
@@ -85,14 +86,33 @@ def wall_bytes(header: dict, entries: list[dict], tail: bytes = b"") -> bytes:
 class Block:
     """A meld data block, referred to by name from the header template."""
 
-    def __init__(self, data: Any, column: bool = True):
+    def __init__(self, data: Any, column: bool = True, shuffle: bool = False):
         self.raw = pack_column(data) if column else pack(data)
+        if shuffle:
+            self.raw = shuffled(self.raw, len(data))
+
+
+def shuffled(raw: bytes, n: int) -> bytes:
+    """7.7: a column of n floats of one width as its array header, then its byte planes."""
+    size = (len(raw) - (1 if n < 16 else 3 if n < 65536 else 5)) // n
+    head, records = raw[:len(raw) - size * n], raw[len(raw) - size * n:]
+    assert size in (5, 9) and all(records[k * size] == (0xCA if size == 5 else 0xCB) for k in range(n))
+    return head + b"".join(records[p::size] for p in range(size))
+
+
+def compress(raw: bytes, comp: Any) -> bytes:
+    """A block stored as comp says (7.1); an unknown codec's blocks are left as they are."""
+    if comp is True:
+        return bz2.compress(raw)
+    if comp == "gzip":
+        return gzip.compress(raw, mtime=0)
+    return raw
 
 
 PLACEHOLDER = {5: "\0\0\0\0", 9: 2 ** 64 - 1}  # 6.1: 5-byte fixstr, 9-byte uint 64
 
 
-def meld_bytes(header: dict, blocks: dict[str, Block], comp: bool | None,
+def meld_bytes(header: dict, blocks: dict[str, Block], comp: Any,
                width: int = 5, stale_padding: bool = False) -> bytes:
     """
     Lay out a meld as a real writer does (6): write the header with
@@ -100,7 +120,7 @@ def meld_bytes(header: dict, blocks: dict[str, Block], comp: bool | None,
     with the real offsets. header uses {"block": name} where i/l go; a dict
     with "block" and other keys (such as "t") keeps the other keys.
     """
-    data = {k: (bz2.compress(b.raw) if comp else b.raw) for k, b in blocks.items()}
+    data = {k: compress(b.raw, comp) for k, b in blocks.items()}
 
     def fill(node, offsets):
         if isinstance(node, dict):
@@ -357,6 +377,47 @@ def meld_compressed():
         "x_plus": var([v * 1.0 + 0.5 for v in x])})}, {"o": obj({"a": [1, 2, 3]})}))
 
 
+@fixture("meld-gzip", "gzip.mld",
+         "comp \"gzip\": every block is an independent gzip member; aliases share a block.",
+         ["7.1", "7.6", "5.3.3"])
+def meld_gzip():
+    time = [i * 0.5 for i in range(10)]
+    x = [float(i * i) for i in range(10)]
+    header = {"tabs": {"T": {
+        "vars": ["time", "x", "minus_x", "n"],
+        "toff": {"time": {"block": "time"}, "x": {"block": "x"},
+                 "minus_x": {"block": "x", "t": "inv"}, "n": {"block": "n"}}}},
+        "objs": {"o": {"block": "o"}}}
+    blocks = {"time": Block(time), "x": Block(x), "n": Block(list(range(10))),
+              "o": Block({"a": [1, 2, 3]}, column=False)}
+    return (meld_bytes(header, blocks, comp="gzip"), canonical("meld", {"T": table({
+        "time": var(time), "x": var(x), "minus_x": var([-v for v in x]),
+        "n": var(list(range(10)))})}, {"o": obj({"a": [1, 2, 3]})}))
+
+
+@fixture("meld-gzip-shuffle", "shuffle.mld",
+         "comp \"gzip\" with the shuffle filter on float 64 and float 32 columns (one of 20 "
+         "values, past a fixarray header), an alias of a shuffled signal, and an unfiltered "
+         "integer column.",
+         ["7.7", "5.3.3"])
+def meld_gzip_shuffle():
+    time = [i * 0.25 for i in range(20)]
+    y = [F32(1.0 + i / 8) for i in range(20)]
+    header = {"tabs": {"T": {
+        "vars": ["time", "y", "minus_y", "n"],
+        "toff": {"time": {"block": "time", "f": "shuffle"},
+                 "y": {"block": "y", "f": "shuffle"},
+                 "minus_y": {"block": "y", "f": "shuffle", "t": "inv"},
+                 "n": {"block": "n"}}}},
+        "objs": {"o": {"block": "o"}}}
+    blocks = {"time": Block(time, shuffle=True), "y": Block(y, shuffle=True),
+              "n": Block(list(range(20))), "o": Block({"a": 1.5}, column=False)}
+    return (meld_bytes(header, blocks, comp="gzip"), canonical("meld", {"T": table({
+        "time": var(time), "y": var([float(v) for v in y]),
+        "minus_y": var([-float(v) for v in y]), "n": var(list(range(20)))})},
+        {"o": obj({"a": 1.5})}))
+
+
 @fixture("meld-types", "types.mld",
          "Columns of booleans, integers across the full 64-bit range, strings of every msgpack "
          "string width (including str 8), maps, arrays and nil, and one column mixing float 32 "
@@ -579,6 +640,17 @@ def main() -> int:
     index.append({"name": "error-bad-identifier", "file": "error-bad-identifier/bad-identifier.mld",
                   "error": True, "covers": ["1.1.4", "11.2"],
                   "description": "A future version identifier: readers must reject the file."})
+
+    d = os.path.join(ROOT, "error-unknown-codec")
+    os.makedirs(d, exist_ok=True)
+    header = {"tabs": {"T": {"vars": ["x"], "toff": {"x": {"block": "x"}}}}}
+    write(os.path.join(d, "unknown-codec.mld"),
+          meld_bytes(header, {"x": Block([1.0, 2.0])}, comp="lzma"))
+    index.append({"name": "error-unknown-codec", "file": "error-unknown-codec/unknown-codec.mld",
+                  "error": True, "data_only": True, "covers": ["7.4", "7.5"],
+                  "description": "comp names a codec no reader knows (\"lzma\"), its block "
+                                 "uncompressed msgpack: readers must refuse the data, not read "
+                                 "it as uncompressed. The header may be read."})
 
     write(os.path.join(ROOT, "index.json"),
           json.dumps({"version": "v01", "fixtures": index}, indent=1, ensure_ascii=False) + "\n")
