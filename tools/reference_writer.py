@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 CAE Tech Limited
 """
 A reference writer for the read/write matrix (matrix/README.md), written from
 CLARIFICATIONS.md with the fixture generator's encoders.

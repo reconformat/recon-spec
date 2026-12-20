@@ -56,4 +56,5 @@ Conference 2014. SPEC.md was moved here from `pyrecon/docs/SPEC.md`, with its hi
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Copyright (c) 2013 Michael M. Tiller (the original specification) and
+Copyright (c) 2026 CAE Tech Limited (the clarifications, fixtures, matrix and tools).
