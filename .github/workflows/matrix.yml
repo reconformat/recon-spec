@@ -31,8 +31,7 @@ on:
         default: main
       csrecon:
         description: csrecon ref
-        # TEMPORARY: n5-conformance until csrecon main has the tools; set back to main before merging
-        default: n5-conformance
+        default: main
 
 permissions:
   contents: read
@@ -44,8 +43,7 @@ env:
   TSRECON_REF: ${{ inputs.tsrecon || 'main' }}
   MRECON_REF: ${{ inputs.mrecon || 'main' }}
   RECONFORMAT_JL_REF: ${{ inputs.reconformat_jl || 'main' }}
-  # TEMPORARY: n5-conformance until csrecon main has the tools; set back to main before merging
-  CSRECON_REF: ${{ inputs.csrecon || 'n5-conformance' }}
+  CSRECON_REF: ${{ inputs.csrecon || 'main' }}
 
 jobs:
   matrix:
