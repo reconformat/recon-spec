@@ -49,6 +49,7 @@ reference writer, `tools/reference_writer.py`) on each pull request and weekly.
 | TypeScript (Node and browsers) | [reconformat/tsrecon](https://github.com/reconformat/tsrecon) |
 | MATLAB and GNU Octave | [reconformat/mrecon](https://github.com/reconformat/mrecon) |
 | Julia (with SciML, ModelingToolkit and Dyad) | [reconformat/ReconFormat.jl](https://github.com/reconformat/ReconFormat.jl) |
+| C# / .NET (.NET Framework 4.8, .NET 8 and later; compatible with Aras Innovator) | [reconformat/csrecon](https://github.com/reconformat/csrecon) |
 
 ## History
 
