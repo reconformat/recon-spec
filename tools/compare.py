@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 CAE Tech Limited
 """
 Compare a reader's canonical JSON with an expected one (fixtures/README.md).
 
