@@ -29,6 +29,9 @@ on:
       reconformat_jl:
         description: ReconFormat.jl ref
         default: main
+      csrecon:
+        description: csrecon ref
+        default: main
 
 permissions:
   contents: read
@@ -40,6 +43,7 @@ env:
   TSRECON_REF: ${{ inputs.tsrecon || 'main' }}
   MRECON_REF: ${{ inputs.mrecon || 'main' }}
   RECONFORMAT_JL_REF: ${{ inputs.reconformat_jl || 'main' }}
+  CSRECON_REF: ${{ inputs.csrecon || 'main' }}
 
 jobs:
   matrix:
@@ -58,6 +62,8 @@ jobs:
         with: { repository: reconformat/mrecon, ref: "${{ env.MRECON_REF }}", path: impl/mrecon }
       - uses: actions/checkout@v4
         with: { repository: reconformat/ReconFormat.jl, ref: "${{ env.RECONFORMAT_JL_REF }}", path: impl/ReconFormat.jl }
+      - uses: actions/checkout@v4
+        with: { repository: reconformat/csrecon, ref: "${{ env.CSRECON_REF }}", path: impl/csrecon }
 
       - uses: actions/setup-python@v5
         with:
@@ -73,6 +79,12 @@ jobs:
         with:
           version: "1"
       - uses: julia-actions/cache@v3
+      - uses: actions/setup-dotnet@v4
+        with:
+          # csrecon's tools target net8.0 (rolling forward); its global.json asks for the 10.0 SDK
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       - name: pyrecon
         run: python -m pip install "msgpack>=1.1" ./impl/pyrecon
@@ -101,6 +113,16 @@ jobs:
       - name: ReconFormat.jl
         run: julia --project=impl/ReconFormat.jl -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
 
+      # Built once; the matrix runs the built dlls with `dotnet`, not `dotnet run` (no build per file)
+      - name: csrecon
+        working-directory: impl/csrecon
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+          DOTNET_NOLOGO: "1"
+        run: |
+          dotnet build tools/ReconDump -c Release
+          dotnet build tools/ReconWrite -c Release
+
       - name: Matrix
         run: |
           python tools/matrix.py \
@@ -111,10 +133,12 @@ jobs:
             --writer "tsrecon=node impl/tsrecon/dist/cli/recon-write.mjs" \
             --writer "mrecon=impl/mrecon/tools/recon-write" \
             --writer "ReconFormat.jl=julia --startup-file=no --compile=min -O0 --project=impl/ReconFormat.jl impl/ReconFormat.jl/bin/recon-write.jl" \
+            --writer "csrecon=dotnet impl/csrecon/tools/ReconWrite/bin/Release/net8.0/ReconWrite.dll" \
             --reader "reference=python tools/reference_reader.py" \
             --reader "pyrecon=recon dump" \
             --reader "jrecon=java -cp $JRECON_CP io.github.reconformat.recon.Dump" \
             --reader "crecon=impl/crecon/build/gcc/bin/recon-dump" \
             --reader "tsrecon=node impl/tsrecon/dist/cli/recon-dump.mjs" \
             --reader "mrecon=impl/mrecon/tools/recon-dump" \
-            --reader "ReconFormat.jl=julia --startup-file=no --compile=min -O0 --project=impl/ReconFormat.jl impl/ReconFormat.jl/bin/recon-dump.jl"
+            --reader "ReconFormat.jl=julia --startup-file=no --compile=min -O0 --project=impl/ReconFormat.jl impl/ReconFormat.jl/bin/recon-dump.jl" \
+            --reader "csrecon=dotnet impl/csrecon/tools/ReconDump/bin/Release/net8.0/ReconDump.dll"
