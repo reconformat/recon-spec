@@ -14,9 +14,9 @@ python tools/matrix.py \
 
 `tools/matrix.py` prints a table of files read correctly (writer by reader), then the details of
 every failure; with `$GITHUB_STEP_SUMMARY` set it writes the table there too. Its exit status is
-the number of failures. `.github/workflows/matrix.yml` builds pyrecon, jrecon, crecon, tsrecon
-and mrecon and runs them all, with the reference writer and reader, on every pull request, every
-week, and on demand with any ref of each implementation.
+the number of failures. `.github/workflows/matrix.yml` builds pyrecon, jrecon, crecon, tsrecon,
+mrecon and ReconFormat.jl and runs them all, with the reference writer and reader, on every pull
+request, every week, and on demand with any ref of each implementation.
 
 ## What an implementation provides
 
@@ -35,6 +35,7 @@ week, and on demand with any ref of each implementation.
 | crecon | `recon-write` | `recon-dump` |
 | tsrecon | `recon-write` (`dist/cli/recon-write.mjs`) | `recon-dump` |
 | mrecon | `tools/recon-write` (Octave) | `tools/recon-dump` |
+| ReconFormat.jl | `julia --project=. bin/recon-write.jl` | `julia --project=. bin/recon-dump.jl` |
 
 A writer exits 3 rather than writing something else: a float 32 column written as float 64, or
 an integer column written as floats, would be read back differently and fail.

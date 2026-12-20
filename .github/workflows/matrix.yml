@@ -26,6 +26,9 @@ on:
       mrecon:
         description: mrecon ref
         default: main
+      reconformat_jl:
+        description: ReconFormat.jl ref
+        default: main
 
 permissions:
   contents: read
@@ -36,6 +39,7 @@ env:
   CRECON_REF: ${{ inputs.crecon || 'master' }}
   TSRECON_REF: ${{ inputs.tsrecon || 'main' }}
   MRECON_REF: ${{ inputs.mrecon || 'main' }}
+  RECONFORMAT_JL_REF: ${{ inputs.reconformat_jl || 'main' }}
 
 jobs:
   matrix:
@@ -52,6 +56,8 @@ jobs:
         with: { repository: reconformat/tsrecon, ref: "${{ env.TSRECON_REF }}", path: impl/tsrecon }
       - uses: actions/checkout@v4
         with: { repository: reconformat/mrecon, ref: "${{ env.MRECON_REF }}", path: impl/mrecon }
+      - uses: actions/checkout@v4
+        with: { repository: reconformat/ReconFormat.jl, ref: "${{ env.RECONFORMAT_JL_REF }}", path: impl/ReconFormat.jl }
 
       - uses: actions/setup-python@v5
         with:
@@ -63,6 +69,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: "1"
+      - uses: julia-actions/cache@v3
 
       - name: pyrecon
         run: python -m pip install "msgpack>=1.1" ./impl/pyrecon
@@ -86,6 +96,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends octave
           octave-cli --version | head -1
+      # The package's own environment only (not test/sciml or docs: no ModelingToolkit),
+      # precompiled once so each of the matrix's Julia runs only loads it
+      - name: ReconFormat.jl
+        run: julia --project=impl/ReconFormat.jl -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
 
       - name: Matrix
         run: |
@@ -96,9 +110,11 @@ jobs:
             --writer "crecon=impl/crecon/build/gcc/bin/recon-write" \
             --writer "tsrecon=node impl/tsrecon/dist/cli/recon-write.mjs" \
             --writer "mrecon=impl/mrecon/tools/recon-write" \
+            --writer "ReconFormat.jl=julia --startup-file=no --project=impl/ReconFormat.jl impl/ReconFormat.jl/bin/recon-write.jl" \
             --reader "reference=python tools/reference_reader.py" \
             --reader "pyrecon=recon dump" \
             --reader "jrecon=java -cp $JRECON_CP com.github.harmanpa.jrecon.Dump" \
             --reader "crecon=impl/crecon/build/gcc/bin/recon-dump" \
             --reader "tsrecon=node impl/tsrecon/dist/cli/recon-dump.mjs" \
-            --reader "mrecon=impl/mrecon/tools/recon-dump"
+            --reader "mrecon=impl/mrecon/tools/recon-dump" \
+            --reader "ReconFormat.jl=julia --startup-file=no --project=impl/ReconFormat.jl impl/ReconFormat.jl/bin/recon-dump.jl"
