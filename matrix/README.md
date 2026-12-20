@@ -31,7 +31,7 @@ request, every week, and on demand with any ref of each implementation.
 |---|---|---|
 | reference | `python tools/reference_writer.py` | `python tools/reference_reader.py` |
 | pyrecon | `recon write` | `recon dump` |
-| jrecon | `java -cp CP com.github.harmanpa.jrecon.Write` | `java -cp CP com.github.harmanpa.jrecon.Dump` |
+| jrecon | `java -cp CP io.github.reconformat.recon.Write` | `java -cp CP io.github.reconformat.recon.Dump` |
 | crecon | `recon-write` | `recon-dump` |
 | tsrecon | `recon-write` (`dist/cli/recon-write.mjs`) | `recon-dump` |
 | mrecon | `tools/recon-write` (Octave) | `tools/recon-dump` |

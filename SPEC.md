@@ -1050,8 +1050,8 @@ As already mentioned, there is a reference implementation of both the
 `wall` and `meld` formats [already available in
 Python](https://github.com/xogeny/recon).  There are also
 implementations available for both
-[C](https://github.com/harmanpa/crecon) and
-[Java](https://github.com/harmanpa/jrecon).
+[C](https://github.com/reconformat/crecon) and
+[Java](https://github.com/reconformat/jrecon).
 
 In addition, the `wall` format is also now supported by OpenModelica
 as of `r18784`.  The implementation of the `wall` format required
